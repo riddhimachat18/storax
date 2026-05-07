@@ -18,6 +18,13 @@ df = df.rename(columns={
     "class":     "label"
 })
 
+# ── Normalise label values: treat BAD and Bad as the same class ──
+df["label"] = df["label"].str.strip()          # remove any whitespace
+df["label"] = df["label"].replace("BAD", "Bad") # collapse into single class
+
+print("Labels after normalisation:", df["label"].value_counts())
+
+
 print("Shape:", df.shape)
 print(df.head())
 print(df.dtypes)
@@ -57,6 +64,21 @@ df["shelf_life_days"] = df["optimal_shelf_life"] / (Q10 ** (df["temp_dev"] / 10)
 # Floor at 0 — shelf life cannot be negative
 df["shelf_life_days"] = df["shelf_life_days"].clip(lower=0).round(2)
 
+# After computing shelf_life_days, add realistic noise
+np.random.seed(42)
+
+# Noise = ±15% of the shelf life value (biological variability)
+noise_fraction = 0.15
+noise = np.random.normal(
+    loc=0,
+    scale=df["shelf_life_days"] * noise_fraction
+)
+
+df["shelf_life_days"] = (df["shelf_life_days"] + noise).clip(lower=0).round(2)
+
+# Verify it looks realistic
+print(df.groupby("fruit")["shelf_life_days"].describe().round(2))
+
 # Drop the helper columns used only for computation
 df = df.drop(columns=["optimal_temp", "optimal_shelf_life"])
 
@@ -65,9 +87,6 @@ df = df.drop(columns=["optimal_temp", "optimal_shelf_life"])
 print("\n── Engineered feature sample ──")
 print(df[["fruit", "temp", "temp_dev", "any_light", "light", "co2_ppm",
           "light_co2", "shelf_life_days"]].head(10))
-
-print("\n── shelf_life_days stats ──")
-print(df.groupby("fruit")["shelf_life_days"].describe().round(2))
 
 print("\n── any_light distribution ──")
 print(df["any_light"].value_counts())

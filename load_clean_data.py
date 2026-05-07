@@ -21,7 +21,7 @@ def log(step, current_df, dropped=0, reason="—"):
 log("Raw load", df)
 
 # ── Outlier removal: Banana-B CO2 anomaly (10–30 ppm) ──
-mask_co2 = ~((df["fruit"] == "Banana") & (df["label"] == "Bad") & (df["co2"] < 50))
+mask_co2 = ~((df["fruit"] == "Banana") & (df["label"] == "Bad") & (df["co2_ppm"] < 50))
 dropped = len(df) - mask_co2.sum()
 df = df[mask_co2].copy()
 log("Remove Banana-B CO2 anomaly", df, dropped, "CO2 < 50 ppm in Banana-Bad: likely sensor error")
@@ -35,6 +35,9 @@ log("Remove Banana-B humidity outlier", df, dropped, "Humidity < 80% in Banana-B
 # ── Final check: no nulls ──
 null_count = df.isnull().sum().sum()
 log("Null check", df, null_count, "null values" if null_count > 0 else "no nulls found")
+
+df.to_csv("storax_cleaned.csv", index=False)
+print(f"✓ Saved cleaned dataset → storax_cleaned.csv ({len(df)} rows)")
 
 # ── Data accounting table ──
 accounting_df = pd.DataFrame(accounting)
